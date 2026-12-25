@@ -1,0 +1,7 @@
+{
+  "Author": "You",
+  "Name": "Friend Teleport",
+  "Punchline": "Teleport near a friend from the friend list.",
+  "Description": "Adds a right-click option to the friend list that teleports you to the nearest aetheryte to your friend's current zone.",
+  "ApplicableVersion": "any"
+}

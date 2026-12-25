@@ -1,0 +1,37 @@
+name: Build and publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      DALAMUD_HOME: ${{ github.workspace }}/../dalamud
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Get Dalamud
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/goatcorp/dalamud-distrib/main/latest.zip -o dalamud.zip
+          unzip -q dalamud.zip -d "$DALAMUD_HOME"
+          rm dalamud.zip
+      - name: Build
+        run: dotnet build FriendTeleport.csproj -c Release
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip=$(find bin -name latest.zip | head -n1)
+          manifest=$(find bin -name FriendTeleport.json -path '*Release*' | head -n1)
+          url="https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.zip"
+          jq --arg url "$url" --arg repo "https://github.com/$GITHUB_REPOSITORY" --arg author "$GITHUB_REPOSITORY_OWNER" \
+            '[. + {Author: $author, RepoUrl: $repo, DownloadLinkInstall: $url, DownloadLinkUpdate: $url, DownloadLinkTesting: $url}]' \
+            "$manifest" > repo.json
+          tag="v$(jq -r '.[0].AssemblyVersion' repo.json)"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "$tag" --notes "Friend Teleport $tag"
+          gh release upload "$tag" "$zip" repo.json --clobber
